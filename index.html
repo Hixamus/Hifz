@@ -22,10 +22,19 @@ h1{color:var(--green);font-size:26px}
 button,select{border-radius:12px;border:1px solid var(--gold);cursor:pointer}
 button{background:var(--green);color:#fff;padding:12px 18px}
 select{background:var(--card);color:var(--text)}
+.card{background:var(--card);border:2px solid var(--gold);border-radius:18px;padding:12px;margin:10px 0}
+.nums{display:flex;justify-content:space-around}
+.nums b{display:block;font-size:34px;color:var(--gold)}
+#plus{color:var(--green);font-weight:bold;height:24px}
 </style>
 <h1>رفيق الحفظ – رواية ورش</h1>
 <button onclick="tab(false)">📖 الحفظ</button>
 <button onclick="tab(true)">🎓 العرض</button>
+<div class="card">
+<div class="nums"><div><b id="hToday">0</b><small>حروف اليوم</small></div><div><b id="hTotal">0</b><small>مجموع الحروف</small></div></div>
+<div id="plus">&nbsp;</div>
+<small>قال ﷺ: «من قرأ حرفًا من كتاب الله فله به حسنة، والحسنة بعشر أمثالها» — رواه الترمذي</small>
+</div>
 <div id="hifzPage">
 <select id="sura" onchange="fill()"></select>
 <select id="num" onchange="pick()"></select>
@@ -90,6 +99,7 @@ function load(){
 function pick(){ times = 0; c.textContent = 0; restart(); save(); }
 function count(){
   times++;
+  addLetters(text());
   c.textContent = times;
   save();
   if(times == 10){
@@ -119,6 +129,7 @@ function ardStart(){
 function ardNext(wrong){
   if(pos >= words.length) return;
   if(pos == 0) ardText.textContent = "";
+  addLetters(words[pos]);
   let e = document.createElement("span");
   e.textContent = words[pos++] + " ";
   if(wrong){ e.className = "bad"; errors++; }
@@ -168,6 +179,24 @@ async function record(){
     recBtn.textContent = "⏹ أوقف التسجيل";
   }catch(e){ alert("تعذر تشغيل الميكروفون. اسمح للمتصفح باستعماله."); }
 }
+let stat = {total: 0, day: 0, today: 0};
+try{ stat = JSON.parse(localStorage.getItem("letters")) || stat; }catch(e){}
+// الحروف المرسومة فقط: بدون الحركات والعلامات وأرقام الآيات
+function letters(t){ return (t.match(/[\u0621-\u063A\u0641-\u064A\u0671-\u06D3]/g) || []).length; }
+function showLetters(){
+  if(stat.day != today()){ stat.day = today(); stat.today = 0; }
+  hToday.textContent = stat.today.toLocaleString("fr");
+  hTotal.textContent = stat.total.toLocaleString("fr");
+}
+function addLetters(t){
+  showLetters();
+  let n = letters(t);
+  stat.today += n; stat.total += n;
+  try{ localStorage.setItem("letters", JSON.stringify(stat)); }catch(e){}
+  showLetters();
+  plus.textContent = "+" + n + " حرف، تقبّل الله";
+}
+showLetters();
 ardStart();
 load();
 showList();
