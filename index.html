@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html dir="rtl" lang="ar">
+<html dir="rtl" lang="ar" translate="no">
+<meta name="google" content="notranslate">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>رفيق الحفظ</title>
@@ -31,6 +32,11 @@ input:not([type=checkbox]){font-size:18px;padding:10px;border-radius:12px;border
 .who{color:var(--gold);font-size:14px}
 button.mini{font-size:14px;padding:6px 10px}
 #mId{display:block;font-size:11px;opacity:.6;user-select:all}
+body{background-color:var(--bg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' fill='none' stroke='%23b8902f' stroke-opacity='.17' stroke-width='1.2'%3E%3Cpath d='M25 25h40v40H25zM45 17L73 45 45 73 17 45zM45 0v17M45 73v17M0 45h17M73 45h17'/%3E%3Ccircle cx='45' cy='45' r='9'/%3E%3C/svg%3E");min-height:100vh}
+h1{text-align:center;border-bottom:3px double var(--gold);padding-bottom:10px}
+.card,#aya,#ardText{box-shadow:0 8px 24px rgba(0,0,0,.18)}
+button{box-shadow:0 3px 8px rgba(0,0,0,.2)}
+button:active{transform:scale(.96)}
 </style>
 <h1>رفيق الحفظ – رواية ورش</h1>
 <button onclick="tab(false)">📖 الحفظ</button>
@@ -43,6 +49,9 @@ button.mini{font-size:14px;padding:6px 10px}
 <div id="hifzPage">
 <select id="sura" onchange="fill()"></select>
 <select id="num" onchange="pick()"></select>
+<select id="grp" onchange="setGroup()">
+<option value="1">آية آية</option><option value="3">3 آيات</option><option value="5">5 آيات</option><option value="10">10 آيات</option><option value="20">20 آية</option>
+</select>
 <p id="aya"></p>
 <button onclick="count()">✔ قرأتها (<span id="c">0</span>/10)</button><br>
 <button onclick="hide()">أخفِ كلمة</button>
@@ -103,7 +112,7 @@ function showOne(){
 let times = 0;
 function text(){
   let a = S[sura.value].a;
-  return num.value == "all" ? a.join(" ") : a[num.value];
+  return num.value == "all" ? a.join(" ") : a.slice(+num.value, +num.value + +grp.value).join(" ");
 }
 function fill(){
   num.length = 0;
@@ -129,10 +138,13 @@ function count(){
   c.textContent = times;
   save();
   if(times == 10){
-    if(num.selectedIndex < num.length - 1){ num.selectedIndex++; pick(); }
+    let next = +num.value + +grp.value;
+    if(num.value != "all" && next < S[sura.value].a.length){ num.value = next; pick(); }
     else alert("أحسنت! أتممت التكرار");
   }
 }
+try{ grp.value = localStorage.getItem("grp") || "1"; }catch(e){}
+function setGroup(){ try{ localStorage.setItem("grp", grp.value); }catch(e){} pick(); }
 function hideAll(){ while(hidden > 0) hide(); }
 function show(){ aya.textContent = w.join(" "); }
 function restart(){ w = text().split(" "); hidden = w.length; show(); }
