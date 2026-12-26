@@ -40,6 +40,12 @@ button:active{transform:scale(.96)}
 .q{font-family:warsh;font-size:30px;line-height:2.1}
 #qOpts button{display:block;width:100%;margin:8px 0}
 #qOpts button.q{font-size:26px}
+#map{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px}
+#map button{padding:8px 2px;font-size:15px}
+#map button.todo{background:var(--card);color:var(--text)}
+#aya{transition:opacity .9s,filter .9s}
+#aya.lawh{background:linear-gradient(100deg,#d9b77e,#ecd4a4 45%,#cfa866);color:#2b1a0c;border:8px solid #7a4f24;border-radius:60px 60px 14px 14px;padding-top:34px}
+#aya.wipe{opacity:.1;filter:blur(6px)}
 </style>
 <h1>رفيق الحفظ – رواية ورش</h1>
 <button onclick="tab(false)">📖 الحفظ</button>
@@ -60,6 +66,8 @@ button:active{transform:scale(.96)}
 <select id="reps" onchange="setReps()"><option>3</option><option>5</option><option selected>10</option><option>20</option></select>
 <button onclick="zoom(4)" aria-label="تكبير الخط">أ +</button>
 <button onclick="zoom(-4)" aria-label="تصغير الخط">أ −</button></div>
+<button onclick="board()">🪵 اللوح</button>
+<button onclick="wipe()">🧽 امحُ اللوح</button>
 <p id="aya"></p>
 <button onclick="count()">✔ قرأتها (<span id="c">0</span>/<span id="max">10</span>)</button><br>
 <button onclick="hide()">أخفِ كلمة</button>
@@ -68,6 +76,8 @@ button:active{transform:scale(.96)}
 <button onclick="hideAll()">أخفِ الكل</button>
 <div id="revPage">
 <button onclick="learned()">⭐ حفظت هذه السورة / راجعتها</button>
+<h3>🗺️ خريطة حفظي: <span id="done">0</span> من 37</h3>
+<div id="map"></div>
 <h3>مراجعة اليوم وما بعده</h3>
 <div id="list"></div>
 </div>
@@ -172,6 +182,15 @@ try{
   max.textContent = reps.value;
   size = +localStorage.getItem("size") || 36;
 }catch(e){}
+function board(){
+  const on = aya.classList.toggle("lawh");
+  try{ localStorage.setItem("lawh", on ? "1" : ""); }catch(e){}
+}
+function wipe(){
+  aya.classList.add("wipe");
+  setTimeout(() => { hideAll(); aya.classList.remove("wipe"); }, 900);
+}
+try{ if(localStorage.getItem("lawh")) aya.classList.add("lawh"); }catch(e){}
 function hideAll(){ while(hidden > 0) hide(); }
 function show(){ aya.textContent = w.join(" "); }
 function restart(){ w = text().split(" "); hidden = w.length; show(); }
@@ -214,7 +233,20 @@ function learned(){
   try{ localStorage.setItem("rev", JSON.stringify(rev)); }catch(e){}
   showList();
 }
+function showMap(){
+  map.textContent = "";
+  let n = 0;
+  S.forEach((s, k) => {
+    const b = document.createElement("button"), r = rev[s.n];
+    b.textContent = s.n;
+    if(r){ n++; if(r.due <= today()) b.style.background = "#a32d2d"; } else b.className = "todo";
+    b.onclick = () => { sura.value = k; fill(); window.scrollTo(0,0); };
+    map.append(b);
+  });
+  done.textContent = n;
+}
 function showList(){
+  showMap();
   list.textContent = "";
   Object.keys(rev).sort((x,y) => rev[x].due - rev[y].due).forEach(name => {
     let left = rev[name].due - today();
