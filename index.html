@@ -52,8 +52,12 @@ button:active{transform:scale(.96)}
 <select id="grp" onchange="setGroup()">
 <option value="1">آية آية</option><option value="3">3 آيات</option><option value="5">5 آيات</option><option value="10">10 آيات</option><option value="20">20 آية</option>
 </select>
+<div>التكرار:
+<select id="reps" onchange="setReps()"><option>3</option><option>5</option><option selected>10</option><option>20</option></select>
+<button onclick="zoom(4)" aria-label="تكبير الخط">أ +</button>
+<button onclick="zoom(-4)" aria-label="تصغير الخط">أ −</button></div>
 <p id="aya"></p>
-<button onclick="count()">✔ قرأتها (<span id="c">0</span>/10)</button><br>
+<button onclick="count()">✔ قرأتها (<span id="c">0</span>/<span id="max">10</span>)</button><br>
 <button onclick="hide()">أخفِ كلمة</button>
 <button onclick="showOne()">أظهر كلمة</button>
 <button onclick="restart()">أظهر الكل</button>
@@ -137,7 +141,7 @@ function count(){
   addLetters(text());
   c.textContent = times;
   save();
-  if(times == 10){
+  if(times >= +reps.value){
     let next = +num.value + +grp.value;
     if(num.value != "all" && next < S[sura.value].a.length){ num.value = next; pick(); }
     else alert("أحسنت! أتممت التكرار");
@@ -145,6 +149,22 @@ function count(){
 }
 try{ grp.value = localStorage.getItem("grp") || "1"; }catch(e){}
 function setGroup(){ try{ localStorage.setItem("grp", grp.value); }catch(e){} pick(); }
+let size = 36;
+function zoom(d){
+  size = Math.min(64, Math.max(24, size + d));
+  aya.style.fontSize = ardText.style.fontSize = size + "px";
+  try{ localStorage.setItem("size", size); }catch(e){}
+}
+function setReps(){
+  max.textContent = reps.value;
+  try{ localStorage.setItem("reps", reps.value); }catch(e){}
+  pick();
+}
+try{
+  reps.value = localStorage.getItem("reps") || "10";
+  max.textContent = reps.value;
+  size = +localStorage.getItem("size") || 36;
+}catch(e){}
 function hideAll(){ while(hidden > 0) hide(); }
 function show(){ aya.textContent = w.join(" "); }
 function restart(){ w = text().split(" "); hidden = w.length; show(); }
@@ -238,6 +258,7 @@ showLetters();
 ardStart();
 load();
 showList();
+zoom(0);
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 </script>
 <script>
