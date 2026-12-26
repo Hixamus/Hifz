@@ -311,6 +311,30 @@ function qMenu(){
     const b = qButton((open ? "" : "🔒 ") + name + (best[i] ? " — أفضل نتيجة " + best[i] + "/10" : ""), () => { lvl = i; qs = makeQ(i); qi = 0; score = 0; qShow(); });
     b.disabled = !open; if(!open) b.style.opacity = .45;
   });
+  const t = document.createElement("h3"); t.textContent = "🎙️ اقرأ من قوله تعالى"; qOpts.append(t);
+  [["مقطع قصير (3 آيات)", 3], ["مقطع متوسط (6 آيات)", 6], ["مقطع طويل (10 آيات)", 10]].forEach(([name, n]) => qButton(name, () => recite(n)));
+}
+// ===== اقرأ من قوله تعالى ... إلى قوله تعالى =====
+function recite(len){
+  const list = S.flatMap((s, n) => s.a.length >= len ? Array.from({length: s.a.length - len + 1}, (_, k) => ({n, k})) : []);
+  const p = list[Math.floor(Math.random() * list.length)];
+  const s = S[p.n], part = s.a.slice(p.k, p.k + len);
+  const first = bare(part[0]).split(" "), last = bare(part[len-1]).split(" ");
+  const from = first.slice(0, 4).join(" ") + (first.length > 4 ? " ..." : "");
+  const to = (last.length > 4 ? "... " : "") + last.slice(-4).join(" ");
+  qInfo.textContent = "سورة " + s.n + " — استظهر بصوتك ثم تحقّق";
+  qText.textContent = ""; qOpts.textContent = "";
+  [["اقرأ من قوله تعالى:", ""], [from, "q"], ["إلى قوله تعالى:", ""], [to, "q"]].forEach(([t, cls]) => {
+    const d = document.createElement("div"); d.textContent = t; d.className = cls; qText.append(d);
+  });
+  qButton("👁 اكشف المقطع للتحقق", () => {
+    qText.textContent = part.join(" "); qOpts.textContent = "";
+    const done = msg => { qInfo.textContent = msg; qOpts.textContent = ""; qButton("🎲 مقطع آخر", () => recite(len)); qButton("العودة إلى المسابقة", qMenu); };
+    qButton("✔ قرأته صحيحا", () => { addLetters(part.join(" ")); done("ما شاء الله، بارك الله فيك 🌟"); });
+    qButton("✘ أخطأت أو توقفت", () => done("لا بأس، راجع المقطع ثم أعد المحاولة 💪"));
+  });
+  qButton("🎲 مقطع آخر", () => recite(len));
+  qButton("العودة إلى المسابقة", qMenu);
 }
 function qShow(){
   const q = qs[qi];
