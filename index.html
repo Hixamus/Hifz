@@ -37,10 +37,14 @@ h1{text-align:center;border-bottom:3px double var(--gold);padding-bottom:10px}
 .card,#aya,#ardText{box-shadow:0 8px 24px rgba(0,0,0,.18)}
 button{box-shadow:0 3px 8px rgba(0,0,0,.2)}
 button:active{transform:scale(.96)}
+.q{font-family:warsh;font-size:30px;line-height:2.1}
+#qOpts button{display:block;width:100%;margin:8px 0}
+#qOpts button.q{font-size:26px}
 </style>
 <h1>رفيق الحفظ – رواية ورش</h1>
 <button onclick="tab(false)">📖 الحفظ</button>
 <button onclick="tab(true)">🎓 العرض</button>
+<button onclick="tab('q')">🏆 المسابقة</button>
 <div class="card">
 <div class="nums"><div><b id="hToday">0</b><small>حروف اليوم</small></div><div><b id="hTotal">0</b><small>مجموع الحروف</small></div></div>
 <div id="plus">&nbsp;</div>
@@ -79,6 +83,9 @@ button:active{transform:scale(.96)}
 <button onclick="ardNext(true)" style="background:#a32d2d">✘ أخطأت</button>
 <button onclick="ardStart()">إعادة العرض</button>
 <h3 id="result"></h3>
+</div>
+<div id="quizPage" hidden>
+<div class="card"><p id="qInfo"></p><div id="qText" class="q"></div><div id="qOpts"></div></div>
 </div>
 <div class="card" id="majlis">
 <h3>💬 مجلس الحلقة</h3>
@@ -171,14 +178,14 @@ function restart(){ w = text().split(" "); hidden = w.length; show(); }
 function hide(){
   if(hidden > 0){
     let p = w[--hidden].split("\u00a0");   // الكلمة ورقم الآية
-    p[0] = "ـــــ";
+    p[p.reduce((m, x, i) => x.length > p[m].length ? i : m, 0)] = "ـــــ";   // نخفي الكلمة لا العلامة
     w[hidden] = p.join("\u00a0");
     show();
   }
 }
 let words, pos, errors;
 S.forEach((s,k) => ardSura.add(new Option(s.n, k)));
-function tab(ard){ hifzPage.hidden = ard; ardPage.hidden = !ard; }
+function tab(v){ hifzPage.hidden = v !== false; ardPage.hidden = v !== true; quizPage.hidden = v !== "q"; if(v === "q") qMenu(); }
 function ardStart(){
   words = S[ardSura.value].a.join(" ").split(" ");
   pos = 0; errors = 0; result.textContent = "";
@@ -253,6 +260,76 @@ function addLetters(t){
   try{ localStorage.setItem("letters", JSON.stringify(stat)); }catch(e){}
   showLetters();
   plus.textContent = "+" + n + " حرف، تقبّل الله";
+}
+// ===== المسابقة =====
+const levels = ["🌱 سهل: من أي سورة؟", "🌿 متوسط: ما الآية التالية؟", "🌳 صعب: أتمم آخر الآية", "👑 الخبير: ما الآية السابقة؟"];
+const bare = t => t.replace(/\u00a0[^\u00a0 ]*$/, "").replace(/^[^ \u00a0]\u00a0/, "");
+const key = t => (bare(t).match(/[\u0621-\u064A\u0671-\u06D3]/g) || []).join("");
+const mix = a => { for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const all = S.flatMap((s, n) => s.a.map((t, k) => ({s: n, k, t})));
+const seen = {};
+all.forEach(v => seen[key(v.t)] = (seen[key(v.t)] || 0) + 1);
+// نستبعد الآيات المتكررة حتى يكون للسؤال جواب واحد
+const uniq = v => seen[key(v.t)] == 1;
+function makeQ(level){
+  const pool = all.filter(v => {
+    if(!uniq(v)) return false;
+    if(level == 1) return v.k + 1 < S[v.s].a.length;
+    if(level == 2) return bare(v.t).split(" ").length > 2;
+    if(level == 3) return v.k > 0;
+    return true;
+  });
+  return mix(pool).slice(0, 10).map(v => {
+    let text = bare(v.t), good, others, quran = level > 0;
+    if(level == 0){ good = S[v.s].n; others = S.map(s => s.n); }
+    else if(level == 2){
+      const w = text.split(" "); good = w.pop(); text = w.join(" ") + " ....";
+      others = all.map(x => bare(x.t).split(" ").pop());
+    } else {
+      good = bare(S[v.s].a[v.k + (level == 1 ? 1 : -1)]);
+      others = all.map(x => bare(x.t));
+    }
+    const opts = [good];
+    for(const o of mix(others)){
+      if(opts.length == 4) break;
+      if(!opts.some(x => key(x) == key(o))) opts.push(o);
+    }
+    return {text, good, opts: mix(opts), quran};
+  });
+}
+let qs, qi, score, lvl, best = [0,0,0,0];
+try{ best = JSON.parse(localStorage.getItem("quiz")) || best; }catch(e){}
+function qButton(text, fn, cls){
+  const b = document.createElement("button");
+  b.textContent = text; b.onclick = fn; if(cls) b.className = cls; qOpts.append(b); return b;
+}
+function qMenu(){
+  qInfo.textContent = "اختر المستوى — تحتاج 7 من 10 لفتح المستوى التالي";
+  qText.textContent = ""; qOpts.textContent = "";
+  levels.forEach((name, i) => {
+    const open = i == 0 || best[i-1] >= 7;
+    const b = qButton((open ? "" : "🔒 ") + name + (best[i] ? " — أفضل نتيجة " + best[i] + "/10" : ""), () => { lvl = i; qs = makeQ(i); qi = 0; score = 0; qShow(); });
+    b.disabled = !open; if(!open) b.style.opacity = .45;
+  });
+}
+function qShow(){
+  const q = qs[qi];
+  qInfo.textContent = "سؤال " + (qi+1) + " من " + qs.length + " — النقاط: " + score;
+  qText.textContent = q.text; qOpts.textContent = "";
+  q.opts.forEach(o => qButton(o, () => {
+    const right = o == q.good;
+    if(right) score++;
+    [...qOpts.children].forEach(b => { b.disabled = true; if(b.textContent == q.good) b.style.background = "#1f9d55"; else if(b.textContent == o) b.style.background = "#a32d2d"; });
+    qInfo.textContent = (right ? "✔ أحسنت!" : "✘ الجواب الصحيح بالأخضر") + " — النقاط: " + score;
+    qButton(qi + 1 < qs.length ? "التالي ◀" : "النتيجة 🏁", () => { qi++; qi < qs.length ? qShow() : qEnd(); });
+  }, q.quran ? "q" : ""));
+}
+function qEnd(){
+  best[lvl] = Math.max(best[lvl], score);
+  try{ localStorage.setItem("quiz", JSON.stringify(best)); }catch(e){}
+  qText.textContent = ""; qOpts.textContent = "";
+  qInfo.textContent = (score == 10 ? "🏆 ما شاء الله! العلامة الكاملة" : score >= 7 ? "⭐ ممتاز! " + (lvl < 3 ? "انفتح المستوى التالي" : "") : "💪 راجع وأعد المحاولة") + " — " + score + "/10";
+  qButton("العودة إلى المستويات", qMenu);
 }
 showLetters();
 ardStart();
