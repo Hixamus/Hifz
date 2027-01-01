@@ -1,6 +1,6 @@
-const CACHE = "hifz-v3";
+const CACHE = "hifz-v4";
 self.addEventListener("install", e => e.waitUntil(
-  caches.open(CACHE).then(c => c.addAll(["./", "manifest.json", "icon-192.png", "icon-512.png", "fairy-winter.webp"]))));
+  caches.open(CACHE).then(c => c.addAll(["./", "manifest.json", "icon-192.png", "icon-512.png", "noor-hi.webp", "noor-read.webp", "noor-joy.webp", "noor-fire.webp"]))));
 // الإنترنت أولا (لتصلك التحديثات)، وإلا النسخة المحفوظة
 self.addEventListener("fetch", e => {
   if(e.request.headers.has("range")) return;   // الفيديو يُجلب مباشرة
