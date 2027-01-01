@@ -665,3 +665,59 @@ bkFile.onchange = async () => {
 })();
 </script>
 <style>#noor{width:76px;filter:drop-shadow(0 0 6px #f0cf75) drop-shadow(0 0 14px #e8c35f88)}#say{left:90px}</style>
+<style>
+#branch{position:fixed;left:0;bottom:0;width:140px;z-index:19;opacity:0;transition:opacity .8s;pointer-events:none}
+#noor,#noor.sit{transition:width .8s,bottom .8s}
+#noor.sit{bottom:24px;width:70px;animation:sway 5s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes sway{50%{transform:rotate(3deg)}}
+#noor.fly{z-index:60;animation:fly 2.4s ease-in-out}
+@keyframes fly{20%{transform:translate(40vw,-45vh) scale(1.8) rotate(10deg)}45%{transform:translate(65vw,-20vh) scale(1.5) rotate(-12deg)}70%{transform:translate(25vw,-55vh) scale(1.9) rotate(8deg)}}
+.spark{position:fixed;z-index:59;pointer-events:none;animation:spark 2.2s ease-out forwards}
+@keyframes spark{from{opacity:1}to{opacity:0;transform:translate(var(--x),var(--y)) rotate(360deg)}}
+#today{text-align:center;color:var(--gold);font-size:14px}
+</style>
+<script>
+(function(){
+const m = new Date().getMonth();
+const season = m < 2 || m == 11 ? "winter" : m < 5 ? "spring" : m < 8 ? "summer" : "autumn";
+// التاريخ
+const day = document.createElement("div"); day.id = "today";
+const opt = {day:"numeric", month:"long", year:"numeric"};
+try{ day.textContent = "📅 " + new Intl.DateTimeFormat("ar-MA", {weekday:"long", ...opt}).format() + " — " + new Intl.DateTimeFormat("ar-MA-u-ca-islamic-umalqura", opt).format() + " (هجري تقريبي)"; }catch(e){}
+document.querySelector("h1").after(day);
+// الغصن
+document.body.insertAdjacentHTML("beforeend", '<svg id="branch" viewBox="0 0 140 44"><path d="M-4 30Q50 18 132 24" fill="none" stroke="#7a4f24" stroke-width="7" stroke-linecap="round"/><path d="M80 23q18 14 34 13M40 24q8 14 22 18" fill="none" stroke="#7a4f24" stroke-width="3"/><g id="leaves"><ellipse cx="114" cy="36" rx="10" ry="5"/><ellipse cx="62" cy="40" rx="9" ry="4"/><ellipse cx="128" cy="18" rx="10" ry="5"/><ellipse cx="16" cy="36" rx="9" ry="5"/></g></svg>');
+leaves.setAttribute("fill", {winter:"#cfe6ee", spring:"#f3b6c8", summer:"#4fa35f", autumn:"#d9822b"}[season]);
+const stand = "fairy-" + season + ".webp";
+let sitSrc = null, timer;
+const probe = new Image(); probe.onload = () => sitSrc = probe.src; probe.src = "fairy-" + season + "-sit.webp";
+function sit(){
+  if(noor.classList.contains("fly")) return;
+  noor.classList.remove("joy"); noor.classList.add("sit"); branch.style.opacity = 1;
+  if(sitSrc) noor.src = sitSrc;
+}
+function wake(){
+  if(noor.classList.contains("sit")){ noor.classList.remove("sit"); branch.style.opacity = 0; if(sitSrc) noor.src = stand; }
+  clearTimeout(timer); timer = setTimeout(sit, 15000);
+}
+["pointerdown","scroll","keydown","input"].forEach(e => addEventListener(e, wake, {passive:true, capture:true}));
+wake();
+// الطيران ونسيم الفصل عند الحفظ
+function celebrate(){
+  wake(); noor.classList.remove("joy", "fly"); void noor.offsetWidth; noor.classList.add("fly");
+  const icons = {winter:["❄️","✨"], spring:["🌸","✨"], summer:["☀️","✨"], autumn:["🍂","✨"]}[season];
+  for(let i = 0; i < 28; i++){
+    const s = document.createElement("span"); s.className = "spark"; s.textContent = icons[i % 2];
+    s.style.cssText = "left:" + Math.random()*90 + "vw;top:" + (30 + Math.random()*60) + "vh;font-size:" + (14 + Math.random()*18) + "px;animation-delay:" + Math.random() + "s";
+    s.style.setProperty("--x", (60 + Math.random()*120) + "px"); s.style.setProperty("--y", (-80 - Math.random()*160) + "px");
+    document.body.append(s); setTimeout(() => s.remove(), 3500);
+  }
+  setTimeout(() => noor.classList.remove("fly"), 2500);
+}
+const old = window.learned;
+window.learned = function(){
+  const r = rev[S[sura.value].n], fresh = !(r && r.last == today());
+  old(); if(fresh) celebrate();
+};
+})();
+</script>
