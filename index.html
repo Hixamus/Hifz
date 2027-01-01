@@ -48,6 +48,12 @@ button:active{transform:scale(.96)}
 #aya.lawh{background:linear-gradient(100deg,#d9b77e,#ecd4a4 45%,#cfa866);color:#2b1a0c;border:8px solid #7a4f24;border-radius:60px 60px 14px 14px;padding-top:34px}
 #aya.wipe{opacity:.1;filter:blur(6px)}
 </style>
+<section id="hero">
+<video src="hero.mp4" autoplay muted loop playsinline onerror="hero.remove()"></video>
+<div><h2>حرفٌ بعد حرف، تحفظ السورة</h2>
+<p>رفيقك في الحفظ والمراجعة</p>
+<button onclick="sura.scrollIntoView({behavior:'smooth',block:'center'})">ابدأ الآن</button></div>
+</section>
 <h1>رفيق الحفظ – رواية ورش</h1>
 <p style="border:2px dashed var(--gold);border-radius:12px;padding:8px;text-align:center;font-size:15px">⚠️ <b>نسخة تجريبية:</b> النص القرآني قيد المراجعة، والمعتمد هو المصحف. إن لاحظت خطأ فأخبرنا، جزاك الله خيرا.</p>
 <button onclick="tab(false)">📖 الحفظ</button>
@@ -75,6 +81,8 @@ button:active{transform:scale(.96)}
 <button onclick="zoom(-4)" aria-label="تصغير الخط">أ −</button></div>
 <button onclick="board()">🪵 اللوح</button>
 <button onclick="wipe()">🧽 امحُ اللوح</button>
+<div><button onclick="stage('last')">أخفِ أواخر الآيات</button>
+<button onclick="stage('first')">أول حرف فقط</button></div>
 <p id="aya"></p>
 <button onclick="count()">✔ قرأتها (<span id="c">0</span>/<span id="max">10</span>)</button><br>
 <button onclick="hide()">أخفِ كلمة</button>
@@ -518,18 +526,22 @@ function el(html){ const d = document.createElement("div"); d.innerHTML = html; 
 let seen = false;
 try{ seen = sessionStorage.getItem("intro"); sessionStorage.setItem("intro","1"); }catch(e){}
 if(!seen){
-  const i = el('<div id="intro"><img src="noor-hi.webp" alt="" style="width:120px;animation:rise 1s .2s both"><div class="star">✦</div><div class="book"><div class="pg"></div><div class="pg"></div></div><h2>رفيق الحفظ</h2><p>حفظٌ ومراجعةٌ برواية ورش</p><button>تخطي</button></div>');
+  const i = el('<div id="intro"><img src="fairy-winter.webp" alt="" style="width:120px;animation:rise 1s .2s both"><div class="star">✦</div><div class="book"><div class="pg"></div><div class="pg"></div></div><h2>رفيق الحفظ</h2><p>حفظٌ ومراجعةٌ برواية ورش</p><button>تخطي</button></div>');
   const end = () => { i.style.opacity = 0; setTimeout(() => i.remove(), 700); };
   i.querySelector("button").onclick = end; setTimeout(end, 4800);
 }
-const noor = el('<img id="noor" src="noor-hi.webp" alt="نور" role="button">');
+const m = new Date().getMonth();   // 0 = يناير
+const season = m < 2 || m == 11 ? "winter" : m < 5 ? "spring" : m < 8 ? "summer" : "autumn";
+const noor = el('<img id="noor" alt="نور" role="button">');
+// إذا لم تكن صورة الفصل مرفوعة بعد، تظهر صورة الشتاء
+noor.onerror = () => { noor.onerror = null; noor.src = "fairy-winter.webp"; };
+noor.src = "fairy-" + season + ".webp";
 // noor عنصر SVG، لذلك ننشئ الفقاعة بعده
 const say = el('<div id="say" class="off"></div>');
 let timer, st = {suras:{}, days:{}};
 try{ st = JSON.parse(localStorage.getItem("stats")) || st; }catch(e){}
 const save = () => { try{ localStorage.setItem("stats", JSON.stringify(st)); }catch(e){} };
 function talk(text, joy, pose){
-  noor.src = "noor-" + (pose || (joy ? "joy" : "hi")) + ".webp";
   say.textContent = text; say.classList.remove("off");
   if(joy){ noor.classList.remove("joy"); void noor.getBoundingClientRect(); noor.classList.add("joy"); }
   clearTimeout(timer); timer = setTimeout(() => say.classList.add("off"), 5000);
@@ -599,3 +611,57 @@ window.tab = v => { old(v); mark(v); };
 mark(false);
 })();
 </script>
+<style>
+#hero{position:relative;border-radius:22px;overflow:hidden;border:2px solid var(--gold);margin:6px 0}
+#hero video{display:block;width:100%;aspect-ratio:4/5;max-height:70vh;object-fit:cover}
+#hero div{position:absolute;inset:auto 0 0 0;padding:50px 14px 16px;color:#fff;text-align:center;background:linear-gradient(transparent,#000c)}
+#hero h2{margin:0;font-size:28px}
+</style>
+<style>button{min-height:46px;margin:5px;touch-action:manipulation}</style>
+<script>
+// مرحلتان وسطيان قبل «أخفِ الكل»
+function stage(kind){
+  restart();
+  const verses = num.value == "all" ? S[sura.value].a : S[sura.value].a.slice(+num.value, +num.value + +grp.value);
+  const ends = new Set(); let i = -1;
+  verses.forEach(v => { i += v.split(" ").length; ends.add(i); });
+  w = w.map((token, k) => {
+    if(kind == "last" && !ends.has(k)) return token;
+    const p = token.split("\u00a0");
+    const j = p.reduce((m, x, n) => x.length > p[m].length ? n : m, 0);   // الكلمة لا الرقم
+    p[j] = kind == "last" ? "ـــــ" : p[j].match(/^.[\u064B-\u065F\u0670]*/)[0] + "ـ";
+    return p.join("\u00a0");
+  });
+  show();
+}
+// النسخة الاحتياطية: بيانات الحفظ فقط، دون حساب المجلس
+(function(){
+const KEYS = ["hifz","rev","letters","stats","quiz","reps","size","grp","lawh"];
+const box = document.createElement("div"); box.className = "card"; box.id = "bk";
+box.innerHTML = '<h3>💾 حماية تقدّمك</h3><button id="bkSave">⬇ تصدير</button><button id="bkLoad">⬆ استيراد</button><input type="file" id="bkFile" accept=".json" hidden><p id="bkMsg"></p>';
+majlis.before(box);
+bkSave.onclick = () => {
+  const data = {};
+  KEYS.forEach(k => { const v = localStorage.getItem(k); if(v !== null) data[k] = v; });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type:"application/json"}));
+  a.download = "hifz-backup-" + new Date().toISOString().slice(0,10) + ".json";
+  a.click();
+  bkMsg.textContent = "تم التصدير. احتفظ بالملف في مكان آمن.";
+};
+bkLoad.onclick = () => bkFile.click();
+bkFile.onchange = async () => {
+  try{
+    const data = JSON.parse(await bkFile.files[0].text());
+    const found = KEYS.filter(k => typeof data[k] == "string");
+    if(!found.length) throw 0;
+    bkMsg.textContent = "سيحل الملف محل تقدمك الحالي. ";
+    const ok = document.createElement("button"); ok.textContent = "✔ تأكيد";
+    ok.onclick = () => { found.forEach(k => localStorage.setItem(k, data[k])); location.reload(); };
+    bkMsg.append(ok);
+  }catch(e){ bkMsg.textContent = "هذا ليس ملف نسخة احتياطية صالحا."; }
+  bkFile.value = "";
+};
+})();
+</script>
+<style>#noor{width:76px;filter:drop-shadow(0 0 6px #f0cf75) drop-shadow(0 0 14px #e8c35f88)}#say{left:90px}</style>
