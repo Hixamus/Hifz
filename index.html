@@ -691,3 +691,19 @@ const tools = document.createElement("div"); tools.append(lawhBtn, wipeBtn);
 [reps.parentElement, stageBtn.parentElement, tools, revPage, q(".nums").parentElement, bk].forEach(e => more.append(e));
 })();
 </script>
+<style>
+body.gate #hifzPage,body.gate #ardPage,body.gate #quizPage,body.gate button[onclick^="tab("]{display:none!important}
+#gateMsg{text-align:center}
+</style>
+<script>
+// حتى تتم مراجعة النص: الآيات تظهر لصاحب التطبيق فقط (الرابط المنتهي بـ #review)
+(function(){
+let ok = location.hash == "#review";
+try{ if(ok) localStorage.setItem("review","1"); ok = ok || localStorage.getItem("review") == "1"; }catch(e){}
+const kids = document.querySelector('#mRoom option[value="kids"]');
+if(kids) kids.remove();
+if(ok) return;
+document.body.classList.add("gate");
+hifzPage.insertAdjacentHTML("beforebegin", '<div class="card" id="gateMsg"><h3>🌿 نعود قريبًا</h3><p>النص القرآني قيد المراجعة والاعتماد. للحفظ اعتمد المصحف المحمدي، ومجلس الحلقة مفتوح.</p></div>');
+})();
+</script>
