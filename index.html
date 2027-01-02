@@ -685,3 +685,85 @@ hifzPage.insertAdjacentHTML("beforebegin", '<div class="card" id="gateMsg"><h3>�
 #aya.lawh::before,#ardText::before{content:"";position:absolute;top:10px;left:50%;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#4a2a10;box-shadow:inset 0 3px 5px #000a,0 0 0 4px #a8743c}
 #ardText .bad{color:#b3261e}
 </style>
+<style>
+#lw{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 8px calc(8px + env(safe-area-inset-bottom,0px));background:repeating-linear-gradient(88deg,#3b2414 0 26px,#432a17 26px 29px,#321e10 29px 55px);color:#f3e6cf}
+#lw[hidden]{display:none}
+#lw button{min-height:44px;margin:0;padding:6px 9px;white-space:nowrap;border-radius:14px;border:1px solid #6b442688;background:#e9d9b6;color:#2d1c0e;box-shadow:0 3px 8px #0006;font-size:14px}
+.lwbar{display:flex;gap:6px;align-items:center;justify-content:space-between;max-width:620px;width:100%;margin:0 auto}
+.lwbar b{font-size:18px}.lwbar small{display:block;opacity:.8;font-size:12px}
+#lwLine{height:4px;border-radius:9px;background:#d4b15a;width:0;transition:width .2s}
+#lwBoard{flex:1;overflow-y:auto;max-width:620px;width:100%;margin:0 auto;border:12px solid transparent;border-radius:80px 80px 22px 22px;padding:46px 14px 24px;color:#2a1a0e;text-align:justify;text-align-last:center;font-family:warsh;line-height:2.25;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .12 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") padding-box,radial-gradient(ellipse at 50% 30%,#f9eed4,#ead5a8 70%,#d8bb84) padding-box,repeating-linear-gradient(92deg,#8a5628 0 8px,#a36a34 8px 15px,#6e421d 15px 19px) border-box;box-shadow:inset 0 0 30px #7a4f2455,0 14px 30px #000a}
+#lwHole{position:absolute;left:50%;width:20px;height:20px;margin:0 0 0 -10px;top:calc(env(safe-area-inset-top,0px) + 97px);border-radius:50%;background:#3b2414;box-shadow:inset 0 3px 6px #000,0 0 0 4px #b07c42;pointer-events:none}
+.lww{cursor:pointer;border-radius:8px}
+.lww.off{color:transparent;text-shadow:none;background:linear-gradient(transparent 62%,#6b442655 62% 70%,transparent 70%)}
+#lw audio{max-width:100%;height:36px;margin:0 auto}
+#aya{cursor:zoom-in}
+</style>
+<div id="lw" hidden>
+<div class="lwbar"><button id="lwExit" aria-label="خروج">✕</button><div style="text-align:center"><b id="lwName"></b><small id="lwInfo"></small></div><span><button id="lwPlus">أ+</button> <button id="lwMinus">أ−</button></span></div>
+<div class="lwbar" style="display:block"><div id="lwLine"></div></div>
+<span id="lwHole"></span>
+<div id="lwBoard"></div>
+<audio id="lwAudio" controls hidden></audio>
+<div class="lwbar"><button id="lwNext">› السابقة</button><button id="lwHide">🙈 أخفِ</button><button id="lwRec">🎤 سجّل</button><button id="lwStar">⭐ حفظتها</button><button id="lwPrev">التالية ‹</button></div>
+</div>
+<script>
+// ===== وضع اللوح بملء الشاشة =====
+(function(){
+let k = 0, px = 30, rec = null, lock = null;
+try{ px = +localStorage.getItem("lwsize") || 30; }catch(e){}
+function draw(){
+  const s = S[k];
+  lwName.textContent = "سورة " + s.n;
+  lwInfo.textContent = "جزء عمّ · رقمها " + (114 - k) + " · آياتها " + s.a.length;
+  lwBoard.textContent = ""; lwBoard.style.fontSize = px + "px";
+  s.a.join(" ").split(" ").forEach(token => {
+    const p = token.split("\u00a0");
+    const j = p.reduce((m, x, i) => x.length > p[m].length ? i : m, 0);
+    p.forEach((part, i) => {
+      if(i) lwBoard.append("\u00a0");
+      if(i != j) return lwBoard.append(part);
+      const w = document.createElement("span"); w.className = "lww"; w.textContent = part;
+      w.onclick = () => w.classList.toggle("off"); lwBoard.append(w);
+    });
+    lwBoard.append(" ");
+  });
+  lwBoard.scrollTop = 0; lwLine.style.width = "0"; lwHide.textContent = "🙈 أخفِ";
+  lwPrev.disabled = k == 0; lwNext.disabled = k == S.length - 1;
+}
+async function open(){
+  k = +sura.value; lw.hidden = false; document.body.style.overflow = "hidden"; draw();
+  history.pushState({lw:1}, "");
+  try{ lock = await navigator.wakeLock.request("screen"); }catch(e){}   // تبقى الشاشة مضاءة
+}
+function close(){
+  lw.hidden = true; document.body.style.overflow = ""; if(rec) rec.stop();
+  if(lock){ lock.release(); lock = null; }
+}
+aya.addEventListener("click", open);
+addEventListener("popstate", () => { if(!lw.hidden) close(); });
+lwExit.onclick = () => history.back();
+lwPrev.onclick = () => { k--; draw(); };   // التالية في ترتيب المصحف
+lwNext.onclick = () => { k++; draw(); };
+const zoom = d => { px = Math.min(56, Math.max(22, px + d)); lwBoard.style.fontSize = px + "px"; try{ localStorage.setItem("lwsize", px); }catch(e){} };
+lwPlus.onclick = () => zoom(3); lwMinus.onclick = () => zoom(-3);
+lwHide.onclick = () => {
+  const words = [...lwBoard.querySelectorAll(".lww")], hide = words.some(w => !w.classList.contains("off"));
+  words.forEach(w => w.classList.toggle("off", hide));
+  lwHide.textContent = hide ? "👁 أظهر" : "🙈 أخفِ";
+};
+lwStar.onclick = () => { sura.value = k; fill(); learned(); lwStar.textContent = "✔ سُجّلت"; setTimeout(() => lwStar.textContent = "⭐ حفظتها", 2000); };
+lwBoard.onscroll = () => lwLine.style.width = (100 * lwBoard.scrollTop / Math.max(1, lwBoard.scrollHeight - lwBoard.clientHeight)) + "%";
+lwRec.onclick = async () => {
+  if(rec) return rec.stop();
+  try{
+    const mic = await navigator.mediaDevices.getUserMedia({audio:true}), parts = [];
+    rec = new MediaRecorder(mic);
+    rec.ondataavailable = e => parts.push(e.data);
+    rec.onstop = () => { lwAudio.src = URL.createObjectURL(new Blob(parts, {type: rec.mimeType})); lwAudio.hidden = false; mic.getTracks().forEach(t => t.stop()); rec = null; lwRec.textContent = "🎤 سجّل"; };
+    rec.start(); lwRec.textContent = "⏹ أوقف";
+  }catch(e){ lwRec.textContent = "🎤 غير متاح"; }
+};
+})();
+</script>
