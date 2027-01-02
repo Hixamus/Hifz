@@ -886,3 +886,79 @@ window.learned = function(){
 };
 })();
 </script>
+<style>
+#jr .stp button{flex:none}
+#jrOpen{display:flex!important;align-items:center;gap:10px;text-align:start;position:relative;overflow:hidden;border:3px solid #f0d27a!important;border-radius:22px;padding:10px 14px!important;background:radial-gradient(circle at 80% 30%,#1f7a55,#0d3322)!important;animation:glow 2.2s ease-in-out infinite}
+#jrOpen::after{content:"";position:absolute;top:0;bottom:0;width:60px;left:-90px;background:linear-gradient(90deg,transparent,#fff5,transparent);transform:skewX(-20deg);animation:shine 3.2s infinite}
+#jrOpen img{width:64px;animation:float 2.4s ease-in-out infinite}
+#jrOpen b{display:block;font-size:22px;color:#f7df9b}#jrOpen small{display:block;font-size:14px;font-weight:normal}
+#jrOpen .gift{margin-inline-start:auto;font-size:38px;animation:shake 2.5s infinite}
+@keyframes glow{50%{box-shadow:0 0 26px #f0d27acc}}
+@keyframes shine{60%,100%{left:120%}}
+@keyframes shake{0%,70%,100%{transform:none}75%,85%{transform:rotate(-18deg) scale(1.15)}80%,90%{transform:rotate(18deg) scale(1.15)}}
+#cheer{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b1a12cc;color:#fff;text-align:center;padding:20px;cursor:pointer}
+#cheer img{width:min(230px,58vw);filter:drop-shadow(0 0 28px #f0d27a)}
+#cheer p{font-size:24px;font-weight:bold;background:#fffdf6;color:#1d2a22;border:3px solid #d4b15a;border-radius:20px;padding:12px 18px;max-width:340px}
+#cheer i{position:absolute;top:-40px;font-style:normal;animation:fall 2.8s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+.a0{animation:jump .6s 4 alternate}.a1{animation:spin 1.4s 2}.a2{animation:dance .8s 4}.a3{animation:pop 1s both}.a4{animation:fly2 2.2s both}.a5{animation:flip 1.2s 2}
+@keyframes jump{to{transform:translateY(-50px) scale(1.08)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes dance{25%{transform:translateX(-45px) rotate(-18deg)}75%{transform:translateX(45px) rotate(18deg)}}
+@keyframes pop{0%{transform:scale(0)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes fly2{0%{transform:translate(-70vw,40vh) rotate(-40deg)}60%{transform:translate(25px,-30px) rotate(12deg)}100%{transform:none}}
+@keyframes flip{to{transform:rotateY(360deg)}}
+@media (prefers-reduced-motion:reduce){#jrOpen,#jrOpen *,#jrOpen::after,#cheer *{animation:none!important}}
+</style>
+<script>
+// ===== بطاقة الرحلة المشوّقة + احتفالات نور المتنوعة =====
+(function(){
+const card = document.getElementById("jrOpen");
+const count = () => S.filter(s => rev[s.n]).length;
+function tease(){
+  const n = count(), next = [12,24,37].find(x => x > n);
+  const line = !next ? "أتممت الرحلة! تعال وشاهد ختمك 📜" : next - n == 1 ? "سورة واحدة ويُفتح الصندوق! 👀" : "صندوق مخبّأ ينتظرك… بقيت " + (next - n) + " من السور";
+  card.innerHTML = '<img src="noor-joy.webp" alt=""><span><b>رحلة نور ✨</b><small></small></span><span class="gift">' + (next ? "🎁" : "🏆") + '</span>';
+  card.querySelector("small").textContent = line;
+}
+// كيس مخلوط: لا يتكرر شيء حتى تنتهي كل الخيارات
+function bag(list){
+  let left = [], last;
+  return () => {
+    if(!left.length) left = [...list].sort(() => Math.random() - .5);
+    if(left.length > 1 && left[left.length-1] === last) left.unshift(left.pop());
+    return last = left.pop();
+  };
+}
+const move = bag(["a0","a1","a2","a3","a4","a5"]), pose = bag(["joy","fire","hi","read"]);
+const rain = bag([["⭐","✨"],["🌸","🌿"],["🎉","🎊"],["🌙","⭐"],["💚","✨"]]);
+const words = bag([s => "ما شاء الله! سورة " + s + " صارت معك 🌟", s => "أحسنت! " + s + "… خطوة جديدة في الرحلة 🏮",
+  s => "يا سلام! أتقنت " + s + "، وأنا أرقص فرحًا 💃", s => "بارك الله فيك، ثبّت الله " + s + " في صدرك 🤲",
+  s => "الله أكبر، سورة " + s + "! واصل يا بطل 💪", s => s + " ✔ لا تنسَ مراجعتها غدًا 😉",
+  s => "نور يلمع أكثر بعد " + s + " ✨", s => "هنيئًا لك " + s + "، اقرأها في صلاتك 🌿"]);
+const again = bag([s => "سجّلنا " + s + " اليوم، وتكرارها خير على خير 🌿", s => "تراجع " + s + " مرة أخرى؟ هذا سرّ الإتقان 👏", s => s + " محفوظة عندي اليوم، اختر سورة جديدة 😉"]);
+let box, timer;
+function cheer(text, quiet){
+  box?.remove(); clearTimeout(timer);
+  box = document.createElement("div"); box.id = "cheer";
+  const img = document.createElement("img"), p = document.createElement("p");
+  img.src = "noor-" + pose() + ".webp"; img.alt = "نور"; img.className = move(); p.textContent = text;
+  box.append(img, p); document.body.append(box);
+  const icons = rain();
+  for(let i = 0; i < (quiet ? 0 : 30); i++){
+    const s = document.createElement("i"); s.textContent = icons[i % 2];
+    s.style.cssText = "left:" + Math.random()*95 + "%;font-size:" + (16 + Math.random()*22) + "px;animation-delay:" + Math.random()*1.2 + "s";
+    box.append(s);
+  }
+  const b = box; b.onclick = () => b.remove(); timer = setTimeout(() => b.remove(), 3800);
+  navigator.vibrate?.(quiet ? 30 : [60,40,90]);
+}
+const old = window.learned;
+window.learned = function(){
+  const name = S[sura.value].n, r = rev[name];
+  if(r && r.last == today()) return cheer(again()(name), true);
+  old(); say.classList.add("off"); cheer(words()(name)); tease();
+};
+tease();
+})();
+</script>
