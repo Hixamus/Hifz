@@ -199,13 +199,13 @@ try{
 }catch(e){}
 function board(){
   const on = aya.classList.toggle("lawh");
-  try{ localStorage.setItem("lawh", on ? "1" : ""); }catch(e){}
+  try{ localStorage.setItem("lawh", on ? "1" : "0"); }catch(e){}
 }
 function wipe(){
   aya.classList.add("wipe");
   setTimeout(() => { hideAll(); aya.classList.remove("wipe"); }, 900);
 }
-try{ if(localStorage.getItem("lawh")) aya.classList.add("lawh"); }catch(e){}
+try{ if(localStorage.getItem("lawh") !== "0") aya.classList.add("lawh"); }catch(e){}
 function hideAll(){ while(hidden > 0) hide(); }
 function show(){ aya.textContent = w.join(" "); }
 function restart(){ w = text().split(" "); hidden = w.length; show(); }
@@ -530,13 +530,14 @@ if(!seen){
   const end = () => { i.style.opacity = 0; setTimeout(() => i.remove(), 700); };
   i.querySelector("button").onclick = end; setTimeout(end, 4800);
 }
-const noor = el('<img id="noor" src="noor-hi.webp" alt="نور">');
+const noor = el('<img id="noor" src="noor-hi.webp" alt="نور" role="button">');
 // noor عنصر SVG، لذلك ننشئ الفقاعة بعده
 const say = el('<div id="say" class="off"></div>');
 let timer, st = {suras:{}, days:{}};
 try{ st = JSON.parse(localStorage.getItem("stats")) || st; }catch(e){}
 const save = () => { try{ localStorage.setItem("stats", JSON.stringify(st)); }catch(e){} };
 function talk(text, joy, pose){
+  noor.src = "noor-" + (pose || (joy ? "joy" : "hi")) + ".webp";
   say.textContent = text; say.classList.remove("off");
   if(joy){ noor.classList.remove("joy"); void noor.getBoundingClientRect(); noor.classList.add("joy"); }
   clearTimeout(timer); timer = setTimeout(() => say.classList.add("off"), 5000);
@@ -659,38 +660,6 @@ bkFile.onchange = async () => {
 };
 })();
 </script>
-<style>#noor{width:76px;filter:drop-shadow(0 0 6px #f0cf75) drop-shadow(0 0 14px #e8c35f88)}#say{left:90px}</style>
-<style>
-#noor{width:92px;filter:drop-shadow(0 0 10px #e8c35f88);opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
-#noor.show{opacity:1;visibility:visible}#say{left:104px}
-#today{text-align:center;color:var(--gold);font-size:13px}
-#more{margin:14px 0}
-#more>summary{cursor:pointer;background:var(--card);border:2px solid var(--gold);border-radius:14px;padding:14px;font-weight:bold;text-align:center}
-</style>
-<script>
-(function(){
-// «نور» يظهر عند التشجيع فقط ثم يختفي
-new MutationObserver(() => {
-  const on = !say.classList.contains("off"), t = say.textContent;
-  if(on) noor.src = "noor-" + (/[⭐🎉]/u.test(t) ? "joy" : t.includes("🔥") ? "fire" : "hi") + ".webp";
-  noor.classList.toggle("show", on);
-}).observe(say, {attributes:true, childList:true});
-// التاريخ
-const day = document.createElement("div"); day.id = "today";
-const opt = {day:"numeric", month:"long", year:"numeric"};
-try{ day.textContent = "📅 " + new Intl.DateTimeFormat("ar-MA", opt).format() + " — " + new Intl.DateTimeFormat("ar-MA-u-ca-islamic-umalqura", opt).format() + " (تقريبي)"; }catch(e){}
-document.querySelector("h1").after(day);
-// ترتيب الصفحة: الأساسي ظاهر، والباقي في «المزيد»
-const more = document.createElement("details"); more.id = "more";
-more.innerHTML = "<summary>⚙️ المزيد: أدوات الحفظ، المراجعة، الإحصائيات</summary>";
-const star = document.querySelector('button[onclick="learned()"]');
-hifzPage.append(star, more);
-const q = s => document.querySelector(s);
-const stageBtn = q('button[onclick="stage(\'last\')"]'), lawhBtn = q('button[onclick="board()"]'), wipeBtn = q('button[onclick="wipe()"]');
-const tools = document.createElement("div"); tools.append(lawhBtn, wipeBtn);
-[reps.parentElement, stageBtn.parentElement, tools, revPage, q(".nums").parentElement, bk].forEach(e => more.append(e));
-})();
-</script>
 <style>
 body.gate #hifzPage,body.gate #ardPage,body.gate #quizPage,body.gate button[onclick^="tab("]{display:none!important}
 #gateMsg{text-align:center}
@@ -707,3 +676,12 @@ document.body.classList.add("gate");
 hifzPage.insertAdjacentHTML("beforebegin", '<div class="card" id="gateMsg"><h3>🌿 نعود قريبًا</h3><p>النص القرآني قيد المراجعة والاعتماد. للحفظ اعتمد المصحف المحمدي، ومجلس الحلقة مفتوح.</p></div>');
 })();
 </script>
+<style>
+/* لوح الكتّاب: خشب دافئ، صلصال عاجي، حبر بني داكن */
+#aya.lawh,#ardText{position:relative;color:#2a1a0e;border:14px solid transparent;border-radius:70px 70px 18px 18px;padding:40px 16px 22px;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .12 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") padding-box,radial-gradient(ellipse at 50% 35%,#f8ecd0,#e9d3a6 75%,#d9bd88) padding-box,
+ repeating-linear-gradient(92deg,#6e421d 0 7px,#8a5628 7px 13px,#5c3616 13px 16px) border-box;
+ box-shadow:inset 0 0 22px #7a4f2466,0 12px 26px #0008;text-shadow:0 0 1px #2a1a0e55}
+#aya.lawh::before,#ardText::before{content:"";position:absolute;top:10px;left:50%;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#4a2a10;box-shadow:inset 0 3px 5px #000a,0 0 0 4px #a8743c}
+#ardText .bad{color:#b3261e}
+</style>
