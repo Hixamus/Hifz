@@ -824,3 +824,65 @@ window.showList = function(){
 showList();
 })();
 </script>
+<style>
+#jrOpen{display:block;width:100%;margin:8px 0;padding:14px;font-size:19px;background:linear-gradient(100deg,#8a5628,#b8902f)}
+#jr{position:fixed;inset:0;z-index:70;overflow-y:auto;background-color:var(--bg);background-image:inherit;padding:0 12px 40px;text-align:center}
+#jr[hidden]{display:none}
+#jrHead{position:sticky;top:0;z-index:2;background:var(--bg);padding:calc(8px + env(safe-area-inset-top,0px)) 0 8px;border-bottom:2px solid var(--gold)}
+#jrBar{height:10px;border-radius:9px;background:var(--card);overflow:hidden;max-width:420px;margin:6px auto}
+#jrBar i{display:block;height:100%;background:linear-gradient(90deg,#b8902f,#f0d27a)}
+#jrPath{max-width:420px;margin:12px auto;position:relative}
+.stp{display:flex;align-items:center;justify-content:center;gap:8px;min-height:82px;position:relative}
+#jr .stp button{width:64px;height:64px;border-radius:50%;padding:0;font-size:20px;border:3px solid var(--gold);background:var(--card);color:var(--text)}
+#jr .stp.ok button{background:radial-gradient(circle at 35% 30%,#f7df9b,#b8902f);color:#2a1a0e}
+#jr .stp.now button{animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 12px #e8c35f33}}
+.stp span{width:96px;font-size:15px}.stp img{width:64px}
+.prize,.city{background:var(--card);border:2px dashed var(--gold);border-radius:18px;padding:12px;margin:10px 0}
+.prize.ok{border-style:solid;box-shadow:0 0 22px #e8c35f66}
+.city{opacity:.55}
+</style>
+<div id="jr" hidden><div id="jrHead"><button id="jrExit">✕ رجوع</button><h3 style="margin:4px">رحلة نور · كتّاب القرية في سوس 🌿</h3><small id="jrInfo"></small><div id="jrBar"><i></i></div></div><div id="jrPath"></div></div>
+<script>
+// ===== رحلة نور: جزء عمّ من الأقصر إلى الأطول =====
+(function(){
+const open_ = document.createElement("button"); open_.id = "jrOpen"; open_.textContent = "🏮 رحلة نور";
+hifzPage.prepend(open_);
+const size = s => (s.a.join("").match(/[\u0621-\u064A\u0671-\u06D3]/g) || []).length;
+const order = S.map((s, i) => i).sort((a, b) => size(S[a]) - size(S[b]) || a - b);
+const prizes = {12:["🪵","اللوح المزخرف"], 24:["🖋️","الدواة وقلم القصب"], 37:["📜","ختم جزء عمّ، بارك الله فيك"]};
+const count = () => order.filter(i => rev[S[i].n]).length;
+const box = (cls, text) => { const d = document.createElement("div"); d.className = cls; d.textContent = text; jrPath.append(d); };
+function draw(){
+  const done = count(), now = order.find(i => !rev[S[i].n]);
+  jrInfo.textContent = "قطعت " + done + " من 37 خطوة";
+  jrBar.firstElementChild.style.width = (done / 37 * 100) + "%";
+  jrPath.textContent = "";
+  order.forEach((i, n) => {
+    const row = document.createElement("div"), b = document.createElement("button"), t = document.createElement("span");
+    row.className = "stp" + (rev[S[i].n] ? " ok" : i === now ? " now" : "");
+    row.style.insetInlineStart = Math.round(Math.sin(n * .9) * 70) + "px";   // طريق متعرج
+    b.textContent = rev[S[i].n] ? "⭐" : n + 1; t.textContent = S[i].n;
+    b.onclick = () => { history.back(); sura.value = i; fill(); tab(false); setTimeout(() => sura.scrollIntoView({block:"start"}), 150); };
+    row.append(b, t);
+    if(i === now){ const img = document.createElement("img"); img.src = "noor-hi.webp"; img.alt = "نور هنا"; row.append(img); }
+    jrPath.append(row);
+    const p = prizes[n + 1];
+    if(p) box("prize" + (done >= n + 1 ? " ok" : ""), done >= n + 1 ? p[0] + " نلتَ: " + p[1] : "🔒 " + p[0] + " " + p[1] + " — بعد " + (n + 1) + " سورة");
+  });
+  ["🕌 المحطة التالية: القرويين بفاس (جزء تبارك)", "🌴 ثم مراكش (جزء قد سمع)"].forEach(x => box("city", "🔒 " + x + " — بعد اعتماد النص"));
+}
+function show(){
+  draw(); jr.hidden = false; document.body.style.overflow = "hidden"; history.pushState({jr:1}, "");
+  jrPath.querySelector(".now")?.scrollIntoView({block:"center"});
+}
+open_.onclick = show;
+jrExit.onclick = () => history.back();
+addEventListener("popstate", () => { if(!jr.hidden){ jr.hidden = true; document.body.style.overflow = ""; } });
+const old = window.learned;
+window.learned = function(){
+  const before = count(); old(); const after = count();
+  if(after > before && prizes[after] && lw.hidden) setTimeout(show, 1500);   // نعرض الجائزة
+};
+})();
+</script>
