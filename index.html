@@ -632,7 +632,7 @@ function stage(kind){
 }
 // النسخة الاحتياطية: بيانات الحفظ فقط، دون حساب المجلس
 (function(){
-const KEYS = ["hifz","rev","letters","stats","quiz","reps","size","grp","lawh"];
+const KEYS = ["hifz","rev","letters","stats","quiz","reps","size","grp","lawh","marks"];
 const box = document.createElement("div"); box.className = "card"; box.id = "bk";
 box.innerHTML = '<h3>💾 حماية تقدّمك</h3><button id="bkSave">⬇ تصدير</button><button id="bkLoad">⬆ استيراد</button><input type="file" id="bkFile" accept=".json" hidden><p id="bkMsg"></p>';
 majlis.before(box);
@@ -765,5 +765,62 @@ lwRec.onclick = async () => {
     rec.start(); lwRec.textContent = "⏹ أوقف";
   }catch(e){ lwRec.textContent = "🎤 غير متاح"; }
 };
+})();
+</script>
+<style>
+#lwBoard{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.lww.mark{background-color:#c0392b2e;box-shadow:0 3px 0 #b3261e}
+#lwNote{max-width:620px;width:100%;margin:0 auto;text-align:center;font-size:13px}
+#lwNote button{min-height:36px;margin-inline-start:8px}
+</style>
+<script>
+// ===== مواضع التعثّر: ضغطة مطوّلة على الكلمة =====
+(function(){
+let marks = {};
+try{ marks = JSON.parse(localStorage.getItem("marks")) || {}; }catch(e){}
+const save = () => { try{ localStorage.setItem("marks", JSON.stringify(marks)); }catch(e){} };
+const note = document.createElement("div"); note.id = "lwNote"; lwAudio.before(note);
+const name = () => lwName.textContent.replace("سورة ", "");
+const words = () => [...lwBoard.querySelectorAll(".lww")];
+function paint(msg){
+  const m = marks[name()] || {}, n = Object.keys(m).length;
+  words().forEach((w, i) => w.classList.toggle("mark", i in m));
+  note.textContent = msg || (n ? "⚑ انتبه: مواضع تعثّرك هنا " + n : "اضغط مطوّلًا على الكلمة التي أخطأت فيها لتعليمها");
+  if(!n) return;
+  const ok = document.createElement("button"); ok.id = "lwOk"; ok.textContent = "✔ قرأت المعلَّم صحيحًا";
+  ok.onclick = () => {   // تزول العلامة بعد ثلاث قراءات صحيحة
+    for(const i in m) if(--m[i] <= 0) delete m[i];
+    if(!Object.keys(m).length) delete marks[name()];
+    save(); const left = Object.values(m);
+    paint(left.length ? "أحسنت! بقي " + Math.max(...left) + " من المرات" : "🎉 ما شاء الله، زالت كل العلامات");
+    showList();
+  };
+  note.append(ok);
+}
+new MutationObserver(() => paint()).observe(lwBoard, {childList:true});
+let timer, held = false, x = 0, y = 0;
+const cancel = () => clearTimeout(timer);
+lwBoard.addEventListener("pointerdown", e => {
+  held = false; x = e.clientX; y = e.clientY;
+  const w = e.target.closest(".lww"); if(!w) return;
+  timer = setTimeout(() => {
+    held = true;
+    const i = words().indexOf(w), m = marks[name()] ||= {};
+    if(i in m) delete m[i]; else { m[i] = 3; w.classList.remove("off"); }
+    if(!Object.keys(m).length) delete marks[name()];
+    save(); paint(); showList(); navigator.vibrate?.(40);
+  }, 550);
+});
+lwBoard.addEventListener("pointermove", e => { if(Math.hypot(e.clientX - x, e.clientY - y) > 10) cancel(); });
+["pointerup","pointercancel","scroll"].forEach(t => lwBoard.addEventListener(t, cancel));
+lwBoard.addEventListener("click", e => { if(held){ e.stopPropagation(); held = false; } }, true);
+lwBoard.addEventListener("contextmenu", e => e.preventDefault());
+// عدد المواضع في قائمة المراجعة
+const oldList = window.showList;
+window.showList = function(){
+  oldList();
+  [...list.children].forEach(b => { const m = marks[b.textContent.split(" — ")[0]]; if(m) b.append(" ⚑" + Object.keys(m).length); });
+};
+showList();
 })();
 </script>
